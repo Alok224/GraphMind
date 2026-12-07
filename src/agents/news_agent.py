@@ -95,6 +95,15 @@ class NewsAgent:
 
             response = self.llm.invoke(SUMMARIZE_PROMPT.format(articles=articles_str))
             summary: str = response.content
+            if not summary.strip():
+                logger.warning("NewsAgent | empty LLM summary; using fetched article details")
+                summary = "\n\n".join(
+                    f"### {item.get('published_date') or 'Date unavailable'}\n"
+                    f"- **{item.get('title') or 'AI news article'}**: "
+                    f"{item.get('content') or 'No description available.'}\n"
+                    f"  Source: [{item.get('url')}]({item.get('url')})"
+                    for item in news_data
+                )
             logger.info("NewsAgent | summary generated (%d chars)", len(summary))
 
             return {**state, "summary": summary}

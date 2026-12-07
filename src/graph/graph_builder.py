@@ -30,7 +30,7 @@ from src.tools.tool_registry import build_tool_node, get_tools
 
 logger = get_logger(__name__)
 
-# ── Compiled graph cache ──────────────────────────────────────────────────────
+# Compiled graph cache 
 # Key: (usecase, model_name) so different models get their own compiled graph.
 _graph_cache: dict[tuple[str, str], Any] = {}
 
@@ -40,7 +40,7 @@ def _model_key(llm: Any) -> str:
     return getattr(llm, "model_name", str(id(llm)))
 
 
-# ── Individual graph factories ────────────────────────────────────────────────
+# Individual graph factories
 
 def _build_basic_chatbot(llm: Any) -> Any:
     """Simple chat agent with memory (no tools)."""
@@ -117,7 +117,7 @@ def _build_multi_agent_research(llm: Any) -> Any:
 
     g = StateGraph(AgentState)
 
-    # ── nodes ────────────────────────────────────────────────────────────────
+    # nodes
     g.add_node("supervisor", supervisor.route)
     g.add_node("chat_agent", chat_agent.process)
     g.add_node("tool_agent", tool_agent.process)
@@ -125,10 +125,10 @@ def _build_multi_agent_research(llm: Any) -> Any:
     g.add_node("formatter_agent", formatter_agent.process)
     g.add_node("tools", tool_node)
 
-    # ── entry ─────────────────────────────────────────────────────────────────
+    # entry
     g.add_edge(START, "supervisor")
 
-    # ── supervisor → specialist ───────────────────────────────────────────────
+    # supervisor → specialist
     def supervisor_router(state: AgentState) -> str:
         return state.get("next_agent", "chat_agent")
 
@@ -144,20 +144,20 @@ def _build_multi_agent_research(llm: Any) -> Any:
         },
     )
 
-    # ── tool agents loop ──────────────────────────────────────────────────────
+    # tool agents loop
     g.add_conditional_edges("tool_agent", tools_condition, {"tools": "tools", END: "formatter_agent"})
     g.add_edge("tools", "tool_agent")
 
     g.add_conditional_edges("research_agent", tools_condition, {"tools": "tools", END: "formatter_agent"})
 
-    # ── terminal edges ────────────────────────────────────────────────────────
+    # terminal edges
     g.add_edge("chat_agent", "formatter_agent")
     g.add_edge("formatter_agent", END)
 
     return g.compile()
 
 
-# ── Public API ────────────────────────────────────────────────────────────────
+# Public API
 
 _GRAPH_FACTORIES = {
     "Basic Chatbot": _build_basic_chatbot,
